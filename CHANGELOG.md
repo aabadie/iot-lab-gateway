@@ -1,6 +1,20 @@
 Changelog
 =========
 
+Version 2.14.0
+--------------
+
++ Open Nodes
+  - New Nordic nRF54LM20 DK (nrf54lm20dk): J-Link OB (USB product id 1068,
+    console on the first virtual COM port), the protections and the debug
+    access recovery of the nRF54L15 DK
+
++ Root filesystem image
+  - Built on iot-lab-linux-base 1.0.6, the default base (latest no longer
+    exists): OpenOCD with the nRF54LM20B, Energy Efficient Ethernet off on
+    the Raspberry Pi 4 and 5 (their link dropped the first packet after an
+    idle moment and OAR marked the nodes Suspected)
+
 Version 2.13.2
 --------------
 
