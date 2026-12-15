@@ -28,7 +28,7 @@ ROOTFS_PLATFORMS ?= linux/arm/v7,linux/arm64
 # Base image of the root filesystem (iot-lab-open-linux): system, kernels
 # and tools of the netbooted nodes
 LINUX_BASE_IMAGE ?= fitiotlab/iot-lab-linux-base
-LINUX_BASE_TAG ?= latest
+LINUX_BASE_TAG ?= 1.0.6
 # Extracted Segger J-Link software of the target architecture, for the local
 # images only: it is not redistributable, the published images don't have it
 # (iot-lab-install adds it on the sites)

@@ -44,7 +44,7 @@
 
 ARG DEBIAN_RELEASE=trixie
 # Base of the rootfs target
-ARG LINUX_BASE_IMAGE=fitiotlab/iot-lab-linux-base:latest
+ARG LINUX_BASE_IMAGE=fitiotlab/iot-lab-linux-base:1.0.6
 # esptool of the ESP32 open nodes (utils/esp.py runs esptool.py): Debian has
 # 4.7, the gateways run 4.11, installed with pip on the Debian dependencies
 ARG ESPTOOL_VERSION=4.11.0
