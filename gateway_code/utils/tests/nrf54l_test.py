@@ -112,6 +112,13 @@ def test_check_firmware_elf(log):
     log.check()
 
 
+@pytest.mark.parametrize("firmware", ("nrf54lm20dk_idle.elf", "nrf54lm20dk_autotest.elf"))
+def test_check_firmware_nrf54lm20dk(firmware, log):
+    """The nRF54LM20 DK firmwares don't write the UICR."""
+    assert nrf54l.check_firmware(static_path(firmware))
+    log.check()
+
+
 def test_node_check_firmware(tmp_path):
     """nRF54L nodes check the firmware with the nRF54L registers."""
     node = NodeNrf54lTest.__new__(NodeNrf54lTest)
