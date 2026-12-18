@@ -1,2 +1,7 @@
 # Nordic Power Profiler Kit II (PPK2 control node): its serial port
 SUBSYSTEM=="tty", SUBSYSTEMS=="usb", ENV{ID_VENDOR_ID}=="1915", ENV{ID_MODEL_ID}=="c00a", ENV{ID_USB_INTERFACE_NUM}=="01", SYMLINK+="iotlab/ttyCN_PPK2"
+# The dwc_otg USB driver of the Raspberry Pi 2 and 3 polls the PPK2 behind
+# the hub too slowly with its default NAK hold-off (8): the PPK2 then sends
+# repeated and missing segments, invisible to its sample counter (97.5 kS/s,
+# fake logic edges). No effect on the Raspberry Pi 4 and 5 (other driver).
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1915", ATTR{idProduct}=="c00a", RUN+="/bin/sh -c 'p=/sys/module/dwc_otg/parameters/nak_holdoff; [ -w $p ] && echo 0 > $p || true'"
