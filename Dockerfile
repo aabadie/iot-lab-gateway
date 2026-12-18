@@ -48,6 +48,9 @@ ARG LINUX_BASE_IMAGE=fitiotlab/iot-lab-linux-base:1.0.6
 # esptool of the ESP32 open nodes (utils/esp.py runs esptool.py): Debian has
 # 4.7, the gateways run 4.11, installed with pip on the Debian dependencies
 ARG ESPTOOL_VERSION=4.11.0
+# Measuring process of the PPK2 control node (Rust, Apache-2.0)
+ARG PPK2_CONTROL_NODE_SERIAL_REPO=https://github.com/iot-lab/ppk2_control_node_serial.git
+ARG PPK2_CONTROL_NODE_SERIAL_REV=main
 
 # Optional input, empty unless given as a named build context:
 #   jlink: extracted Segger J-Link software for the target architecture,
@@ -265,6 +268,43 @@ RUN git_checkout https://github.com/iot-lab/pycom-utils.git ${PYCOM_UTILS_REV} p
     cp pycom-utils/*.py /out/usr/local/share/pycom/eps32/tools/fw_updater/
 
 #
+# ppk2_control_node_serial sources: cloned, or given as a named build
+# context (--build-context ppk2_control_node_serial=<checkout>)
+#
+FROM --platform=$BUILDPLATFORM debian:${DEBIAN_RELEASE} AS ppk2-clone
+ARG PPK2_CONTROL_NODE_SERIAL_REPO
+ARG PPK2_CONTROL_NODE_SERIAL_REV
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends ca-certificates git && \
+    rm -rf /var/lib/apt/lists/* && \
+    git clone "$PPK2_CONTROL_NODE_SERIAL_REPO" /src && \
+    git -C /src checkout "$PPK2_CONTROL_NODE_SERIAL_REV" && \
+    rm -rf /src/.git
+
+FROM scratch AS ppk2_control_node_serial
+COPY --from=ppk2-clone /src /
+
+#
+# ppk2: static binary of the target, linked by rust-lld (.cargo/config.toml
+# of the repository), with its LICENSE
+#
+FROM --platform=$BUILDPLATFORM rust:1-slim-${DEBIAN_RELEASE} AS ppk2
+ARG TARGETARCH
+COPY --from=ppk2_control_node_serial / /src
+WORKDIR /src
+RUN case "$TARGETARCH" in \
+        amd64) target=x86_64-unknown-linux-musl ;; \
+        arm) target=armv7-unknown-linux-musleabihf ;; \
+        arm64) target=aarch64-unknown-linux-musl ;; \
+        *) echo "unsupported target architecture: $TARGETARCH"; exit 1 ;; \
+    esac && \
+    rustup target add "$target" && \
+    cargo build --release --locked --target "$target" --bin ppk2_control_node_serial && \
+    install -D -m 755 "target/$target/release/ppk2_control_node_serial" \
+        /out/usr/bin/ppk2_control_node_serial && \
+    install -D -m 644 LICENSE /out/usr/share/doc/ppk2_control_node_serial/LICENSE
+
+#
 # gateway: the gateway code, its udev rules and the tools it uses
 #
 FROM debian:${DEBIAN_RELEASE} AS gateway
@@ -318,6 +358,7 @@ RUN apt-get update && \
 
 COPY --from=openocd /out/ /
 COPY --from=tools /out/ /
+COPY --from=ppk2 /out/ /
 COPY --from=jlink / /usr/local/share/JLink/
 RUN ldconfig
 
@@ -375,6 +416,7 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/*
 
 COPY --from=tools /out/ /
+COPY --from=ppk2 /out/ /
 COPY --from=jlink / /usr/local/share/JLink/
 RUN ldconfig
 

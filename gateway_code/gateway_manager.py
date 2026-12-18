@@ -471,7 +471,7 @@ class GatewayManager:  # pylint:disable=too-many-instance-attributes
             return 1
 
         selected = [lines[name] for name in profile.events.gpios]
-        cn_lines = [gpio["line"] for gpio in selected if gpio["source"] == "control_node"]
+        cn_lines = [gpio["line"] for gpio in selected if gpio["source"] in config.CN_GPIO_SOURCES]
         gateway_lines = [gpio for gpio in selected if gpio["source"] == "gateway"]
 
         ret_val = 0

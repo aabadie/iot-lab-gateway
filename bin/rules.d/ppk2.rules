@@ -1,0 +1,2 @@
+# Nordic Power Profiler Kit II (PPK2 control node): its serial port
+SUBSYSTEM=="tty", SUBSYSTEMS=="usb", ENV{ID_VENDOR_ID}=="1915", ENV{ID_MODEL_ID}=="c00a", ENV{ID_USB_INTERFACE_NUM}=="01", SYMLINK+="iotlab/ttyCN_PPK2"

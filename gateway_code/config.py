@@ -128,11 +128,17 @@ def read_config_raw(key, default=IOError):
         return default
 
 
+# Sources of the GPIO lines: the control node lines, also the logic inputs of
+# the PPK2 (D0 to D6), and the gateway lines
+GPIO_SOURCES = ("control_node", "ppk2", "gateway")
+CN_GPIO_SOURCES = ("control_node", "ppk2")
+
+
 def read_gpios():
     """GPIO lines of the node (conf/gpios, JSON list), empty if none.
 
-    Each line: {"name": "gpio0", "source": "control_node"|"gateway",
-    "line": <CN GPIO number or gpiochip line name>}
+    Each line: {"name": "gpio0", "source": "control_node"|"ppk2"|"gateway",
+    "line": <CN GPIO number, PPK2 logic input or gpiochip line name>}
     """
     try:
         gpios = json.loads(read_config_raw("gpios", "[]"))
@@ -145,7 +151,7 @@ def read_gpios():
         for gpio in gpios
         if isinstance(gpio, dict)
         and gpio.get("name")
-        and gpio.get("source") in ("control_node", "gateway")
+        and gpio.get("source") in GPIO_SOURCES
         and "line" in gpio
     ]
 
