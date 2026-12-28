@@ -338,6 +338,17 @@ RUN usermod -a -G dialout,plugdev www-data && \
     mkdir -p /var/local/config /iotlab/users
 
 #
+# rootfs-files: files of the gateway services (rootfs/files), with the same
+# modes whatever the umask of the checkout, git only keeps the executable bit:
+# logrotate refuses a file that the group can write
+#
+FROM --platform=$BUILDPLATFORM debian:${DEBIAN_RELEASE} AS rootfs-files
+
+COPY rootfs/files/ /files/
+RUN chmod -R u=rwX,go=rX /files && \
+    chmod 440 /files/etc/sudoers.d/www-data
+
+#
 # rootfs: root filesystem of the gateways (rootfs/README.md), the gateway
 # server on top of iot-lab-linux-base. The base image has the system of a
 # netbooted node (overlay /sbin/init, iotlab-boot-setup), the kernels and
@@ -389,10 +400,11 @@ RUN pip install --no-cache-dir --no-deps --force-reinstall --break-system-packag
     mkdir -p /var/local/config /iotlab/users
 
 # Gateway services: /iotlab/users mount, open node addresses, gateway server
-COPY rootfs/files/ /
-RUN chmod 440 /etc/sudoers.d/www-data && \
-    systemctl enable iotlab-gateway-setup.service gateway-server-network.service \
-        gateway-server.service
+COPY --from=rootfs-files /files/ /
+RUN systemctl enable iotlab-gateway-setup.service gateway-server-network.service \
+        gateway-server.service && \
+    # fails if logrotate refuses a file: it would fail on the gateways too
+    logrotate --debug /etc/logrotate.conf
 
 #
 # tests: test tools on top of the gateway installation, runs the tests as
